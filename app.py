@@ -1,12 +1,7 @@
-"#Archivo para la api de signo zodiacal" 
-from datetime import datetime, date
+from datetime import datetime
 from flask import Flask, request, jsonify
 
 app = Flask(__name__)
-
-@app.route("/")
-def home():
-    return jsonify({'message': 'Bienvenido a la API del grupo 6 de la materia de tratamiento de datos' })
 
 SIGNOS = [
     ("Capricornio", ((12, 22), (12, 31))),
@@ -24,13 +19,43 @@ SIGNOS = [
     ("Capricornio", ((1, 1), (1, 19)))  # tramo de enero
 ]
 
+CHINESE_SIGNS = [
+    "Rata", "Buey", "Tigre", "Conejo", "Dragón", "Serpiente",
+    "Caballo", "Cabra", "Mono", "Gallo", "Perro", "Cerdo"
+]
+
+# Jugadores famosos por signo (ejemplos)
+FAMOUS_PLAYERS = {
+    "Capricornio": "Cristiano Ronaldo",
+    "Acuario": "Neymar Jr.",
+    "Piscis": "David Beckham",
+    "Aries": "Ronaldinho",
+    "Tauro": "Iker Casillas",
+    "Géminis": "Lionel Messi",
+    "Cáncer": "Paulo Dybala",
+    "Leo": "Thierry Henry",
+    "Virgo": "Antoine Griezmann",
+    "Libra": "Zlatan Ibrahimović",
+    "Escorpio": "Diego Maradona",
+    "Sagitario": "Kylian Mbappé",
+}
+
 
 def zodiac_for(month: int, day: int):
     for nombre, ((m1, d1), (m2, d2)) in SIGNOS:
-        if (month > m1 or (month == m1 and day >= d1)) and (month < m2 or (month == m2 and day <= d2)):
-            rango = f"{m1:02d}-{d1:02d} — {m2:02d}-{d2:02d}"
-            return nombre, rango
+        # Caso dentro del mismo mes
+        if m1 == m2 and m1 == month and d1 <= day <= d2:
+            return nombre, f"{m1:02d}-{d1:02d} — {m2:02d}-{d2:02d}"
+        # Caso que cruza meses
+        elif (month == m1 and day >= d1) or (month == m2 and day <= d2):
+            return nombre, f"{m1:02d}-{d1:02d} — {m2:02d}-{d2:02d}"
     return "Desconocido", "--"
+
+
+def chinese_zodiac(year: int):
+    base_year = 2020  # Rata
+    index = (year - base_year) % 12
+    return CHINESE_SIGNS[index]
 
 
 @app.route("/api/zodiac", methods=["POST"])
@@ -45,10 +70,16 @@ def zodiac():
         return jsonify({"error": "Formato de fecha inválido. Usa YYYY-MM-DD."}), 400
 
     sign, rango = zodiac_for(dt.month, dt.day)
+    chinese_sign = chinese_zodiac(dt.year)
+
+    # Buscar jugador famoso
+    famous_player = FAMOUS_PLAYERS.get(sign, "Jugador desconocido")
+
     return jsonify({
-        "date": dt.isoformat(),
-        "sign": sign,
-        "range": rango
+        "fecha": dt.isoformat(),
+        "signo_occidental": sign,
+        "signo_chino": chinese_sign,
+        "futbolista_parecido": famous_player
     })
 
 
@@ -56,14 +87,8 @@ def zodiac():
 def health():
     return jsonify({"status": "ok"})
 
-@app.route("/api/info", methods=["GET"])
-def info():
-    return jsonify({"nombre": "Prediccion de Signo Zodiacal",
-                    "version": "1.0",
-                    "descripcion": "Esta es una api , en cual te dice que sigo zodiacla eres, deacuerdo a tu fecha de nacimiento",
-                    "autores": "Calvopina Tipan Steve Alexander, Parrales Cabrera Geoconda Daniela, Robinson Casierra Ray Ricardo"
-                    })
-
 
 if __name__ == "__main__":
-    app.run(host="0.0.0.0", port=8081, debug=True)
+    app.run(host="0.0.0.0", port=8000, debug=True)
+
+    # curl -X POST http://localhost:8000/api/zodiac -H "Content-Type: application/json" -d "{\"date\":\"2001-01-06\"}"
